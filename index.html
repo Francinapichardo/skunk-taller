@@ -81,6 +81,7 @@
       height: 100%;
       z-index: 80;
       pointer-events: none;
+      touch-action: none;
     }
 
     #spray-canvas.active {
@@ -1642,16 +1643,22 @@
 
     sprayCanvas.addEventListener("pointerdown", (e) => {
       if (!state.sprayMode) return;
+      if (e.cancelable) e.preventDefault();
       painting = true;
       splatSpray(e.clientX, e.clientY);
     });
 
     sprayCanvas.addEventListener("pointermove", (e) => {
       if (!painting || !state.sprayMode) return;
+      if (e.cancelable) e.preventDefault();
       splatSpray(e.clientX, e.clientY);
     });
 
     window.addEventListener("pointerup", () => {
+      painting = false;
+    });
+
+    window.addEventListener("pointercancel", () => {
       painting = false;
     });
 
