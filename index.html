@@ -90,6 +90,39 @@
       cursor: crosshair;
     }
 
+    .spray-toolbar {
+      display: none;
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 115;
+      background: rgba(20, 20, 20, 0.94);
+      border: 1px solid var(--neon-cyan);
+      padding: 8px 12px;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+    }
+
+    .spray-toolbar.open {
+      display: flex;
+    }
+
+    .color-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .color-dot.selected {
+      border-color: #fff;
+      transform: scale(1.12);
+    }
+
     header {
       position: sticky;
       top: 0;
@@ -151,6 +184,22 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
+    }
+
+    .studio-only {
+      display: none;
+    }
+
+    body.studio-mode .studio-only {
+      display: inline-flex;
+    }
+
+    body.studio-mode .studio-only-block {
+      display: flex;
+    }
+
+    .studio-only-block {
+      display: none;
     }
 
     .btn {
@@ -348,6 +397,7 @@
       letter-spacing: 0.05em;
       cursor: pointer;
       transition: all 0.2s ease;
+      white-space: nowrap;
     }
 
     .pill:hover {
@@ -426,7 +476,7 @@
     body.wall-mode .art-grid {
       display: block;
       position: relative;
-      min-height: 820px;
+      min-height: 520px;
       background: repeating-linear-gradient(
         0deg,
         transparent,
@@ -434,13 +484,14 @@
         rgba(255, 255, 255, 0.025) 40px
       );
       border: 1px dashed var(--border);
-      padding: 24px;
+      padding: 20px;
     }
 
     body.wall-mode .art-card {
       position: absolute;
-      width: 295px;
+      width: 285px;
       cursor: grab;
+      touch-action: none;
       box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
     }
 
@@ -741,15 +792,36 @@
     @media (max-width: 860px) {
       .hero {
         grid-template-columns: 1fr;
+        padding-top: 24px;
       }
       .modal-box {
         grid-template-columns: 1fr;
+      }
+      .filter-pills {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        width: 100%;
+        padding-bottom: 6px;
+        -webkit-overflow-scrolling: touch;
       }
     }
   </style>
 </head>
 <body>
   <canvas id="spray-canvas"></canvas>
+
+  <div class="spray-toolbar" id="spray-toolbar">
+    <span style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--neon-cyan);">Color:</span>
+    <button class="color-dot selected" data-color="AUTO" style="background:linear-gradient(135deg,#ff2a85,#00e5ff,#ffe600);" title="Aleatorio" type="button"></button>
+    <button class="color-dot" data-color="#ff2a85" style="background:#ff2a85;" title="Rosa UV" type="button"></button>
+    <button class="color-dot" data-color="#00e5ff" style="background:#00e5ff;" title="Cian" type="button"></button>
+    <button class="color-dot" data-color="#ffe600" style="background:#ffe600;" title="Amarillo" type="button"></button>
+    <button class="color-dot" data-color="#ff5a1f" style="background:#ff5a1f;" title="Naranja" type="button"></button>
+    <label style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--muted); display:flex; align-items:center; gap:4px;">
+      Flujo
+      <input type="range" id="spray-size" min="8" max="28" value="16" style="width:66px;" />
+    </label>
+  </div>
 
   <header>
     <div class="nav-wrap">
@@ -759,7 +831,7 @@
       </a>
 
       <div class="nav-controls">
-        <button class="btn primary" id="bulk-upload-btn" type="button">+ Subir Fotos</button>
+        <button class="btn primary studio-only" id="bulk-upload-btn" type="button">+ Subir Fotos</button>
         <input type="file" id="bulk-file-input" accept="image/*" multiple hidden />
 
         <button class="btn uv-btn" id="uv-toggle" type="button">Luz UV</button>
@@ -818,6 +890,7 @@
         <span class="room-code">Manifiesto &amp; Notas de Montaje</span>
         <h2 class="room-title">La Voz Detrás de SKUNK</h2>
       </div>
+      <button class="mini-btn" id="toggle-studio-btn" type="button">Modo Estudio: Off</button>
     </div>
 
     <div class="manifesto-grid">
@@ -829,13 +902,11 @@
       </div>
 
       <div class="panel">
-        <h3>Memoria Local + Carpeta</h3>
-        <ul>
-          <li><strong>Guardado en el navegador:</strong> Tus cambios de sala y fotos subidas se conservan en <code>localStorage</code>.</li>
-          <li><strong>Mover entre Salas:</strong> Cambia cualquier cuadro de sala con su selector cuando quieras reacomodarlo.</li>
-          <li><strong>Restaurar:</strong> Puedes volver al acomodo inicial o limpiar fotos guardadas en cualquier momento.</li>
-        </ul>
-        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+        <h3>Curaduría &amp; Edición</h3>
+        <p>
+          En la vista normal se muestran las obras listas para explorar. Si activas <strong>Modo Estudio</strong> arriba a la derecha de esta sección, puedes mover obras entre salas o probar fotos locales en tu navegador.
+        </p>
+        <div class="studio-only-block" style="flex-wrap:wrap; gap:8px; margin-top:12px;">
           <button class="mini-btn" id="reset-rooms-btn" type="button">Restaurar Salas</button>
           <button class="mini-btn" id="reset-local-btn" type="button">Limpiar Fotos Guardadas</button>
         </div>
@@ -844,7 +915,7 @@
       <div class="panel">
         <h3>Exhibición &amp; Encargos</h3>
         <p>
-          Explora las piezas de estudio, colección y exhibición. Haz clic en cualquier obra para verla en grande, leer su nota UV o marcar consulta.
+          Explora las piezas de estudio, colección y exhibición. Haz clic en cualquier obra para verla en grande, leer su nota UV o consultar por <strong>@skunkbta</strong>.
         </p>
       </div>
     </div>
@@ -863,8 +934,8 @@
           <div id="modal-uv" style="font-family:'Caveat',cursive; font-size:1.45rem; color:var(--neon-yellow);"></div>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:auto;">
-          <button class="btn primary" id="modal-replace-btn" type="button">Cambiar Foto</button>
-          <button class="btn" id="modal-inquire-btn" type="button">Consultar Obra</button>
+          <button class="btn primary studio-only" id="modal-replace-btn" type="button">Cambiar Foto</button>
+          <button class="btn primary" id="modal-inquire-btn" type="button">Consultar Obra</button>
         </div>
       </div>
     </div>
@@ -876,6 +947,7 @@
   <script>
     const STORAGE_KEY = "skunk_custom_images_v1";
     const ROOM_STORAGE_KEY = "skunk_room_assignments_v1";
+    const IG_HANDLE = "skunkbta";
 
     const ROOMS = [
       {
@@ -1185,7 +1257,10 @@
       activeRoom: "ALL",
       uvMode: false,
       sprayMode: false,
+      sprayColor: "AUTO",
+      spraySize: 16,
       wallMode: false,
+      studioMode: false,
       customImages: loadSavedImages(),
       brokenPhotos: {},
       inspectingId: null,
@@ -1199,7 +1274,7 @@
       toastEl.textContent = msg;
       toastEl.classList.add("show");
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2500);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2600);
     }
 
     function getArtworkSrc(art) {
@@ -1212,23 +1287,40 @@
       return Boolean(getArtworkSrc(art));
     }
 
-    function createArtworkCard(art, index, onLoadedCountChange) {
+    function layoutWallGrid(gridEl, count) {
+      const width = gridEl.clientWidth || 900;
+      const cardW = 285;
+      const gapX = 24;
+      const gapY = 24;
+      const cardH = 385;
+      const cols = Math.max(1, Math.floor((width - 40 + gapX) / (cardW + gapX)));
+      const rows = Math.max(1, Math.ceil(count / cols));
+      const minHeight = Math.max(460, rows * (cardH + gapY) + 48);
+      gridEl.style.minHeight = minHeight + "px";
+
+      const cards = Array.from(gridEl.querySelectorAll(".art-card:not(.no-photo)"));
+      cards.forEach((card, idx) => {
+        const id = card.dataset.id;
+        if (!state.positions[id]) {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          state.positions[id] = {
+            x: 20 + col * (cardW + gapX),
+            y: 20 + row * (cardH + gapY)
+          };
+        }
+        card.style.left = state.positions[id].x + "px";
+        card.style.top = state.positions[id].y + "px";
+      });
+    }
+
+    function createArtworkCard(art, onLoadedCountChange, gridEl) {
       const card = document.createElement("article");
       card.className = "art-card";
       card.dataset.id = art.id;
 
       if (!hasPhoto(art)) {
         card.classList.add("no-photo");
-      }
-
-      if (state.wallMode) {
-        const pos = state.positions[art.id] || {
-          x: 24 + ((index * 67) % Math.max(240, (mainEl.clientWidth || 900) - 340)),
-          y: 24 + Math.floor(index / 3) * 190
-        };
-        state.positions[art.id] = pos;
-        card.style.left = pos.x + "px";
-        card.style.top = pos.y + "px";
       }
 
       const frame = document.createElement("div");
@@ -1248,6 +1340,10 @@
           if (img.naturalWidth > 0) {
             card.classList.remove("no-photo");
             if (typeof onLoadedCountChange === "function") onLoadedCountChange();
+            if (state.wallMode && gridEl) {
+              const visible = gridEl.querySelectorAll(".art-card:not(.no-photo)").length;
+              layoutWallGrid(gridEl, visible);
+            }
           } else {
             state.brokenPhotos[art.id] = true;
             card.classList.add("no-photo");
@@ -1296,7 +1392,7 @@
       actions.className = "card-actions";
 
       const uploadBtn = document.createElement("button");
-      uploadBtn.className = "mini-btn";
+      uploadBtn.className = "mini-btn studio-only";
       uploadBtn.type = "button";
       uploadBtn.textContent = "Foto";
       uploadBtn.addEventListener("click", () => {
@@ -1305,7 +1401,7 @@
       });
 
       const select = document.createElement("select");
-      select.className = "room-select";
+      select.className = "room-select studio-only";
       select.title = "Mover a otra sala";
       ROOMS.forEach((r) => {
         const opt = document.createElement("option");
@@ -1334,19 +1430,20 @@
       card.appendChild(body);
 
       if (state.wallMode) {
-        makeDraggable(card, art.id);
+        makeDraggable(card, art.id, gridEl);
       }
 
       return card;
     }
 
-    function makeDraggable(el, id) {
+    function makeDraggable(el, id, gridEl) {
       let dragging = false;
       let offsetX = 0;
       let offsetY = 0;
 
       el.addEventListener("pointerdown", (e) => {
         if (e.target.closest("button, select")) return;
+        if (e.cancelable) e.preventDefault();
         dragging = true;
         const rect = el.getBoundingClientRect();
         const parentRect = el.parentElement.getBoundingClientRect();
@@ -1358,12 +1455,17 @@
 
       el.addEventListener("pointermove", (e) => {
         if (!dragging) return;
+        if (e.cancelable) e.preventDefault();
         const parentRect = el.parentElement.getBoundingClientRect();
         const x = Math.max(0, Math.min(parentRect.width - el.offsetWidth, e.clientX - parentRect.left - offsetX));
         const y = Math.max(0, e.clientY - parentRect.top - offsetY);
         el.style.left = x + "px";
         el.style.top = y + "px";
         state.positions[id] = { x, y };
+        const currentMinH = parseInt(gridEl.style.minHeight || "460", 10);
+        if (y + el.offsetHeight + 36 > currentMinH) {
+          gridEl.style.minHeight = (y + el.offsetHeight + 36) + "px";
+        }
       });
 
       el.addEventListener("pointerup", () => {
@@ -1413,12 +1515,15 @@
 
         const grid = document.createElement("div");
         grid.className = "art-grid";
-        items.forEach((art, idx) => grid.appendChild(createArtworkCard(art, idx, updateCount)));
+        items.forEach((art) => grid.appendChild(createArtworkCard(art, updateCount, grid)));
 
         section.appendChild(header);
         section.appendChild(grid);
         mainEl.appendChild(section);
         updateCount();
+        if (state.wallMode) {
+          layoutWallGrid(grid, items.length);
+        }
       });
     }
 
@@ -1462,15 +1567,32 @@
       document.getElementById("single-file-input").click();
     });
 
-    document.getElementById("modal-inquire-btn").addEventListener("click", () => {
+    document.getElementById("modal-inquire-btn").addEventListener("click", async () => {
       const art = ARTWORKS.find((a) => a.id === state.inspectingId);
-      if (art) showToast(`Consulta anotada para: ${art.title}`);
+      if (!art) return;
+      const msg = `Hola @${IG_HANDLE}, me interesa la obra "${art.title}" de SKUNK.`;
+      try {
+        await navigator.clipboard.writeText(msg);
+        showToast(`Mensaje copiado para @${IG_HANDLE}`);
+      } catch (err) {
+        showToast(`Consulta por "${art.title}" (@${IG_HANDLE})`);
+      }
+      window.open(`https://www.instagram.com/${IG_HANDLE}/`, "_blank", "noopener,noreferrer");
+    });
+
+    const studioBtn = document.getElementById("toggle-studio-btn");
+    studioBtn.addEventListener("click", () => {
+      state.studioMode = !state.studioMode;
+      document.body.classList.toggle("studio-mode", state.studioMode);
+      studioBtn.textContent = state.studioMode ? "Modo Estudio: On" : "Modo Estudio: Off";
+      showToast(state.studioMode ? "Controles de estudio activados" : "Vista limpia de exhibición");
     });
 
     document.getElementById("reset-rooms-btn").addEventListener("click", () => {
       ARTWORKS.forEach((a) => {
         a.room = DEFAULT_ROOMS[a.id];
       });
+      state.positions = {};
       try {
         localStorage.removeItem(ROOM_STORAGE_KEY);
       } catch (err) {
@@ -1605,20 +1727,41 @@
     const sprayCanvas = document.getElementById("spray-canvas");
     const sCtx = sprayCanvas.getContext("2d");
     const sprayBtn = document.getElementById("spray-toggle");
+    const sprayToolbar = document.getElementById("spray-toolbar");
+    const spraySizeInput = document.getElementById("spray-size");
     let painting = false;
 
     function resizeSpray() {
       sprayCanvas.width = window.innerWidth;
       sprayCanvas.height = window.innerHeight;
+      if (state.wallMode) {
+        document.querySelectorAll(".art-grid").forEach((g) => {
+          const visible = g.querySelectorAll(".art-card:not(.no-photo)").length;
+          if (visible > 0) layoutWallGrid(g, visible);
+        });
+      }
     }
     window.addEventListener("resize", resizeSpray);
     resizeSpray();
 
+    document.querySelectorAll(".color-dot").forEach((dot) => {
+      dot.addEventListener("click", () => {
+        document.querySelectorAll(".color-dot").forEach((d) => d.classList.remove("selected"));
+        dot.classList.add("selected");
+        state.sprayColor = dot.dataset.color;
+      });
+    });
+
+    spraySizeInput.addEventListener("input", (e) => {
+      state.spraySize = Number(e.target.value) || 16;
+    });
+
     sprayBtn.addEventListener("click", () => {
       state.sprayMode = !state.sprayMode;
       sprayCanvas.classList.toggle("active", state.sprayMode);
+      sprayToolbar.classList.toggle("open", state.sprayMode);
       sprayBtn.classList.toggle("on", state.sprayMode);
-      showToast(state.sprayMode ? "Modo spray activo: pinta sobre la pantalla" : "Modo spray apagado");
+      showToast(state.sprayMode ? "Modo spray activo: desliza para pintar" : "Modo spray apagado");
     });
 
     document.getElementById("clear-spray-btn").addEventListener("click", () => {
@@ -1627,15 +1770,18 @@
     });
 
     function splatSpray(x, y) {
-      const colors = ["#ff2a85", "#00e5ff", "#ffe600", "#ff5a1f"];
-      const col = colors[Math.floor(Math.random() * colors.length)];
+      const palette = ["#ff2a85", "#00e5ff", "#ffe600", "#ff5a1f"];
+      const spread = state.spraySize;
       for (let i = 0; i < 16; i++) {
+        const col = state.sprayColor === "AUTO"
+          ? palette[Math.floor(Math.random() * palette.length)]
+          : state.sprayColor;
         const angle = Math.random() * Math.PI * 2;
-        const dist = Math.random() * 18;
+        const dist = Math.random() * spread;
         sCtx.fillStyle = col;
-        sCtx.globalAlpha = 0.25 + Math.random() * 0.55;
+        sCtx.globalAlpha = 0.22 + Math.random() * 0.45;
         sCtx.beginPath();
-        sCtx.arc(x + Math.cos(angle) * dist, y + Math.sin(angle) * dist, 1 + Math.random() * 2.5, 0, Math.PI * 2);
+        sCtx.arc(x + Math.cos(angle) * dist, y + Math.sin(angle) * dist, 1 + Math.random() * 2.4, 0, Math.PI * 2);
         sCtx.fill();
       }
       sCtx.globalAlpha = 1;
